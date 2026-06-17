@@ -526,3 +526,105 @@ parameters:
 1. Install Grafana Operator
 
 ![grafana-operator](images/grafana-operator.png)
+
+2. Enable OpenShift Monitoring UserWorkload
+
+```
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-monitoring-config
+  namespace: openshift-monitoring
+data:
+  config.yaml: |
+    enableUserWorkload: true
+```
+
+3. Deploy LINSTOR Pod monitor
+
+```
+oc -k "https://github.com/linbit/linstor-operator-builder//config/monitoring?ref=v2"
+```
+
+4. Add role
+
+```
+oc adm policy add-role-to-user openshift-monitoring/monitoring-rules-view -z prometheus-k8s -n linbit-sds
+
+oc create sa grafana-monitoring-sa -n linbit-sds
+
+oc adm policy add-cluster-role-to-user cluster-monitoring-view -z grafana-monitoring-sa -n linbit-sds
+
+oc create token grafana-monitoring-sa -n linbit-sds
+```
+
+5. Deploy Grafana instance
+
+```
+apiVersion: grafana.integreatly.org/v1beta1
+kind: Grafana
+metadata:
+  labels:
+    dashboards: linstor
+  name: linstor-grafana
+  namespace: linbit-sds
+spec:
+  config:
+    log:
+      mode: console
+  ingress: {}
+```
+
+6. Create Grafana route
+
+```
+kind: Route
+apiVersion: route.openshift.io/v1
+metadata:
+  name: grafana
+  namespace: linbit-sds
+spec:
+  host: grafana-linbit-sds.apps.tnf.rh.hpecic.net
+  to:
+    kind: Service
+    name: linstor-grafana-service
+    weight: 100
+  port:
+    targetPort: grafana
+  tls:
+    termination: edge
+  wildcardPolicy: None
+```
+
+7. Deploy Grafana DataSource
+
+```
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: openshift-prometheus
+  namespace: linbit-sds
+spec:
+  allowCrossNamespaceImport: false
+  datasource:
+    access: proxy
+    jsonData:
+      httpHeaderName1: Authorization
+      tlsSkipVerify: true
+    name: Prometheus
+    secureJsonData:
+      httpHeaderValue1: "Bearer <TOKEN>"
+    type: prometheus
+    url: 'https://thanos-querier.openshift-monitoring.svc.cluster.local:9091'
+  instanceSelector:
+    matchLabels:
+      dashboards: linstor
+```
+
+8. Import LinBit Dashboard
+
+https://raw.githubusercontent.com/LINBIT/linstor-operator-builder/v2/charts/linbit-sds/dashboard.json
+
+9. Result
+
+![grafana-dashboard](images/grafana-dashboard.png)
