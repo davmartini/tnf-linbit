@@ -628,3 +628,59 @@ https://raw.githubusercontent.com/LINBIT/linstor-operator-builder/v2/charts/linb
 9. Result
 
 ![grafana-dashboard](images/grafana-dashboard.png)
+
+## LinBit dedicated Network
+
+1. For node01.tnf.rh.hpecic.net
+
+```
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: storage-network-node01
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: node01.tnf.rh.hpecic.net
+  podTemplate:
+    spec:
+      containers:
+        - env:
+            - name: LS_SATELLITE_IP
+              value: 192.168.100.1
+          name: linstor-satellite
+      dnsPolicy: ClusterFirstWithHostNet
+      hostNetwork: true
+```
+
+2. For node02.tnf.rh.hpecic.net
+
+```
+apiVersion: piraeus.io/v1
+kind: LinstorSatelliteConfiguration
+metadata:
+  name: storage-network-node02
+spec:
+  nodeSelector:
+    kubernetes.io/hostname: node02.tnf.rh.hpecic.net
+  podTemplate:
+    spec:
+      containers:
+        - env:
+            - name: LS_SATELLITE_IP
+              value: 192.168.100.2
+          name: linstor-satellite
+      dnsPolicy: ClusterFirstWithHostNet
+      hostNetwork: true
+```
+
+3. Result
+
+```
+oc -n linbit-sds exec deployment/linstor-controller -- linstor node list 
++---------------------------------------------------------------------------+
+| Node                     | NodeType  | Addresses                 | State  |
+|===========================================================================|
+| node01.tnf.rh.hpecic.net | SATELLITE | 10.6.187.172:3366 (PLAIN) | Online |
+| node02.tnf.rh.hpecic.net | SATELLITE | 10.6.187.173:3366 (PLAIN) | Online |
++---------------------------------------------------------------------------+
+```
