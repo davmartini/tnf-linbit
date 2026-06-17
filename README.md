@@ -631,56 +631,38 @@ https://raw.githubusercontent.com/LINBIT/linstor-operator-builder/v2/charts/linb
 
 ## LinBit dedicated Network
 
-1. For node01.tnf.rh.hpecic.net
+1. Create new data interface via the controler
+```
+#For node01
+linstor node interface create node01.tnf.rh.hpecic.net data 192.168.100.1
 
+#For node02
+linstor node interface create node02.tnf.rh.hpecic.net data 192.168.100.2
+```
+
+2. Create the LinstorNodeConnection CRD
 ```
 apiVersion: piraeus.io/v1
-kind: LinstorSatelliteConfiguration
+kind: LinstorNodeConnection
 metadata:
-  name: storage-network-node01
+  name: storage-network
 spec:
-  nodeSelector:
-    kubernetes.io/hostname: node01.tnf.rh.hpecic.net
-  podTemplate:
-    spec:
-      containers:
-        - env:
-            - name: LS_SATELLITE_IP
-              value: 192.168.100.1
-          name: linstor-satellite
-      dnsPolicy: ClusterFirstWithHostNet
-      hostNetwork: true
+  paths:
+    - interface: data
+      name: storage-path
 ```
 
-2. For node02.tnf.rh.hpecic.net
+3. Result via linstor
 
 ```
-apiVersion: piraeus.io/v1
-kind: LinstorSatelliteConfiguration
-metadata:
-  name: storage-network-node02
-spec:
-  nodeSelector:
-    kubernetes.io/hostname: node02.tnf.rh.hpecic.net
-  podTemplate:
-    spec:
-      containers:
-        - env:
-            - name: LS_SATELLITE_IP
-              value: 192.168.100.2
-          name: linstor-satellite
-      dnsPolicy: ClusterFirstWithHostNet
-      hostNetwork: true
+linstor nc list
+╭─────────────────────────────────────────────────────────────────────────────────────────╮
+┊ Node A                   ┊ Node B                   ┊ Properties                        ┊
+╞═════════════════════════════════════════════════════════════════════════════════════════╡
+┊ node01.tnf.rh.hpecic.net ┊ node02.tnf.rh.hpecic.net ┊ last-applied=["Paths/storage-p... ┊
+╰─────────────────────────────────────────────────────────────────────────────────────────╯
 ```
 
-3. Result
+4. View in OpenShift Monitoring
 
-```
-oc -n linbit-sds exec deployment/linstor-controller -- linstor node list 
-+---------------------------------------------------------------------------+
-| Node                     | NodeType  | Addresses                 | State  |
-|===========================================================================|
-| node01.tnf.rh.hpecic.net | SATELLITE | 10.6.187.172:3366 (PLAIN) | Online |
-| node02.tnf.rh.hpecic.net | SATELLITE | 10.6.187.173:3366 (PLAIN) | Online |
-+---------------------------------------------------------------------------+
-```
+![monitoring](images/monitoring.png)
