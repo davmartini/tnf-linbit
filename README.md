@@ -520,3 +520,9 @@ parameters:
   property.DrbdOptions/Net/sndbuf-size: "2M"
   property.DrbdOptions/Net/rcvbuf-size: "2M"
 ```
+
+## LinBit Monitoring
+
+1. Install Grafana Operator
+
+![grafana-operator](images/grafana-operator.png)
